@@ -138,11 +138,6 @@ Resources:
         - Key: Domain
           Value: !Ref DomainName
 
-  CloudFrontOriginAccessIdentity:
-    Type: 'AWS::CloudFront::CloudFrontOriginAccessIdentity'
-    Properties:
-      CloudFrontOriginAccessIdentityConfig:
-        Comment: !Sub 'CloudFront OAI for ${DomainName}'
   # Origin Access Control: the current way for CloudFront to read a private S3 origin.
   OriginAccessControl:
     Type: 'AWS::CloudFront::OriginAccessControl'
@@ -154,20 +149,13 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
-  # Phase 1: allow both the old OAI and the new OAC. Phase 2 removes the OAI.
+  # Only CloudFront (through the OAC) may read the bucket.
   ReadPolicy:
     Type: 'AWS::S3::BucketPolicy'
     Properties:
       Bucket: !Ref S3BucketForWebsiteContent
       PolicyDocument:
         Statement:
-          - Action: 's3:GetObject'
-            Effect: Allow
-            Resource: !Sub 'arn:aws:s3:::${S3BucketForWebsiteContent}/*'
-            Principal:
-              CanonicalUser: !GetAtt 
-                - CloudFrontOriginAccessIdentity
-                - S3CanonicalUserId
           - Sid: AllowCloudFrontOAC
             Action: 's3:GetObject'
             Effect: Allow
