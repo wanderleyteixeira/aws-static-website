@@ -143,6 +143,18 @@ Resources:
     Properties:
       CloudFrontOriginAccessIdentityConfig:
         Comment: !Sub 'CloudFront OAI for ${DomainName}'
+  # Origin Access Control: the current way for CloudFront to read a private S3 origin.
+  OriginAccessControl:
+    Type: 'AWS::CloudFront::OriginAccessControl'
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "oac-${DomainName}"
+        Description: !Sub "Origin Access Control for ${DomainName}"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Phase 1: allow both the old OAI and the new OAC. Phase 2 removes the OAI.
   ReadPolicy:
     Type: 'AWS::S3::BucketPolicy'
     Properties:
@@ -156,6 +168,15 @@ Resources:
               CanonicalUser: !GetAtt 
                 - CloudFrontOriginAccessIdentity
                 - S3CanonicalUserId
+          - Sid: AllowCloudFrontOAC
+            Action: 's3:GetObject'
+            Effect: Allow
+            Resource: !Sub 'arn:aws:s3:::${S3BucketForWebsiteContent}/*'
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Condition:
+              StringEquals:
+                'AWS:SourceArn': !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${CloudFrontDistribution}'
 
   # CDN serves S3 content over HTTPS for wanderleyteixeira.com
   CloudFrontDistribution:
@@ -185,7 +206,7 @@ Resources:
             - GET
             - HEAD
           Compress: true
-          DefaultTTL: 3600
+          DefaultTTL: 300
           ForwardedValues:
             Cookies:
               Forward: none
@@ -217,9 +238,9 @@ Resources:
               - S3BucketForWebsiteContent
               - DomainName
             Id: s3origin
+            OriginAccessControlId: !Ref OriginAccessControl
             S3OriginConfig:
-              OriginAccessIdentity: !Sub >-
-                origin-access-identity/cloudfront/${CloudFrontOriginAccessIdentity}
+              OriginAccessIdentity: ''
         PriceClass: !Ref PriceClass
       Tags:
         - Key: Domain
