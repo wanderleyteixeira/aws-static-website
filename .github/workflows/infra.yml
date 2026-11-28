@@ -1,0 +1,68 @@
+name: Infrastructure
+
+on:
+  pull_request:
+    paths: [ 'secondcrack.yaml', '.github/workflows/infra.yml' ]
+  # Manual only. Running this workflow is the approval to change production.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-stack
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    name: Lint template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install cfn-lint (pinned)
+        run: pip install cfn-lint==1.25.1
+      # The pre-existing E3045 about AccessControl on the logs bucket is known; fail on any other error.
+      - name: Run cfn-lint
+        run: |
+          cfn-lint secondcrack.yaml > lint.txt 2>&1 || true
+          cat lint.txt
+          if grep -E '^E' lint.txt | grep -v 'E3045' ; then echo "New template errors"; exit 1; fi
+
+  deploy:
+    name: Deploy stack
+    if: github.event_name == 'workflow_dispatch'
+    needs: [ lint ]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Create and execute change set
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          # Parameters are passed explicitly because `cloudformation deploy` does not reuse saved values.
+          aws cloudformation deploy \
+            --stack-name wanderleyteixeira-com \
+            --template-file secondcrack.yaml \
+            --capabilities CAPABILITY_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              DomainName=wanderleyteixeira.com \
+              CreateSslCertificate=Yes \
+              PriceClass=PriceClass_All \
+              ErrorPagePath=/404.html \
+              IndexDocument=index.html \
+              IncludeLambdaEdge=Yes \
+              LogsRetentionInDays=14 \
+              PreExistingHostedZoneDomain= \
+              PreExistingLogsBucket=
+      - name: Record deploy summary
+        if: always()
+        run: |
+          {
+            echo "### Infrastructure deploy"
+            echo "- Commit: \`$(git rev-parse --short HEAD)\`"
+            echo "- Result: \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
