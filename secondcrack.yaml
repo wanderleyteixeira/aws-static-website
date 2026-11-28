@@ -67,7 +67,7 @@ Parameters:
   ErrorPagePath:
     Description: The path of the error page for the website.
     Type: String
-    Default: /404
+    Default: /404.html
 
   IndexDocument:
     Description: Directory index filename
@@ -169,6 +169,7 @@ Resources:
         ViewerCertificate:
           AcmCertificateArn: !Ref Cert
           SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
         CustomErrorResponses:
           - ErrorCode: 403
             ResponseCode: 404
@@ -259,7 +260,7 @@ Resources:
                 return callback(null, request);
                 
                 };
-      Runtime: 'nodejs10.x'
+      Runtime: 'nodejs24.x'
       MemorySize: 128
       Timeout: 3
       Description: 'Redirects for CloudFront'
