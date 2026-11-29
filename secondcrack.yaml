@@ -247,7 +247,7 @@ Resources:
       Code: 
         ZipFile: |
             'use strict';
-            exports.handler = (event, context, callback) => {
+            exports.handler = async (event) => {
 
                 // Extract the request from the CloudFront event that is sent to Lambda@Edge 
                 var request = event.Records[0].cf.request;
@@ -274,7 +274,7 @@ Resources:
                 request.uri = redirectUrl;
                 
                 // Return to CloudFront
-                return callback(null, request);
+                return request;
                 
                 };
       Runtime: 'nodejs24.x'
@@ -325,7 +325,7 @@ Resources:
     Condition: IncludeLambdaEdge
     Properties: 
       FunctionName: !Ref 'LambdaEdgeFunction'
-      Description: !Sub "Lambda@Edge rewrite v2: directory index for / and extensionless paths"
+      Description: !Sub "Lambda@Edge rewrite v3: async handler for Node.js 24"
 
   # DNS: wanderleyteixeira.com, www.wanderleyteixeira.com
   DNS:
