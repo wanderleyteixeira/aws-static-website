@@ -256,7 +256,15 @@ Resources:
                 var requestUrl = request.uri;
                 
                 // Match any '/' that occurs at the end of a URI. Replace it with a default index
-                var redirectUrl = requestUrl.replace(/\/$/, '\/index.html');
+                // Directory URLs ending in '/' map to their index.html.
+                // URLs without an extension and without a trailing '/' (e.g. /about)
+                // map to the directory's index.html too.
+                var redirectUrl = requestUrl;
+                if (requestUrl.endsWith('/')) {
+                    redirectUrl = requestUrl + 'index.html';
+                } else if (!/\.[A-Za-z0-9]+$/.test(requestUrl)) {
+                    redirectUrl = requestUrl + '/index.html';
+                }
                 
                 // Log the URI as received by CloudFront and the new URI to be used to fetch from origin
                 console.log("Old URI: " + requestUrl);
