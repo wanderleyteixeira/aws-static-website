@@ -195,6 +195,8 @@ Resources:
             - HEAD
           Compress: true
           DefaultTTL: 300
+          # AWS managed policy: HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy.
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
           ForwardedValues:
             Cookies:
               Forward: none
