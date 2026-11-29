@@ -325,7 +325,7 @@ Resources:
     Condition: IncludeLambdaEdge
     Properties: 
       FunctionName: !Ref 'LambdaEdgeFunction'
-      Description: !Sub "The deployed version of the Lambda@Edge function"
+      Description: !Sub "Lambda@Edge rewrite v2: directory index for / and extensionless paths"
 
   # DNS: wanderleyteixeira.com, www.wanderleyteixeira.com
   DNS:
